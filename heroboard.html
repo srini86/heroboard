@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HeroBoard">
+<meta name="theme-color" content="#1a1a2e">
+<title>⚡ HeroBoard</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:'Nunito',sans-serif;background:#f8f4ff;overscroll-behavior:none}
+button{cursor:pointer;border:none;font-family:'Nunito',sans-serif;outline:none}
+input,textarea{font-family:'Nunito',sans-serif;outline:none}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:#ddd;border-radius:4px}
+@keyframes popIn{from{transform:scale(0.5);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes slideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#f8f4ff 0%,#fff8f0 100%)}
+
+/* Header */
+.header{background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.logo{font-family:'Fredoka One',cursive;font-size:22px;color:#ffbe00}
+.tagline{font-size:10px;color:rgba(255,255,255,0.4);margin-top:1px}
+.header-actions{display:flex;gap:6px;align-items:center}
+.hbtn{background:rgba(255,255,255,0.12);border-radius:10px;padding:7px 11px;font-size:13px;color:#fff;font-weight:700}
+.hbtn:active{background:rgba(255,255,255,0.22)}
+.mode-badge{font-size:11px;color:rgba(255,255,255,0.55);font-weight:700}
+
+/* Sync badge */
+.sync{font-size:11px;font-weight:700;border-radius:99px;padding:3px 9px}
+.sync-synced{background:#e8f8f0;color:#00b894}
+.sync-saving{background:#fff8e7;color:#c07d00}
+.sync-loading{background:#f0f4ff;color:#5b6ef5}
+.sync-error{background:#fff0f0;color:#ff4757}
+
+/* Kid banner */
+.kid-banner{background:#fff8e7;border-bottom:1px solid #ffe9a0;padding:7px 16px;display:flex;align-items:center;gap:8px;font-size:13px;color:#b8860b;font-weight:600}
+
+/* Pending badge */
+.pending-dot{background:#ff4757;color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:800;margin-left:4px}
+
+/* Profile selector */
+.profile-scroll{display:flex;gap:10px;padding:12px 16px 6px;overflow-x:auto;scrollbar-width:none}
+.profile-scroll::-webkit-scrollbar{display:none}
+.profile-card{flex:0 0 120px;background:#fff;border-radius:16px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 4px 16px rgba(0,0,0,0.07);transition:all 0.2s;cursor:pointer;border:3px solid transparent;position:relative}
+.profile-card.active{border-color:#ff6b35;transform:scale(1.04)}
+.profile-card .avatar{font-size:32px}
+.profile-card .pname{font-family:'Fredoka One',cursive;font-size:14px;color:#1a1a2e;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.coin-badge{display:flex;align-items:center;gap:3px;background:#fff8e7;border-radius:20px;padding:2px 9px;font-size:13px;color:#c07d00;font-family:'Fredoka One',cursive}
+.level-text{font-size:10px;color:#888;margin-top:1px}
+.streak-text{font-size:10px;color:#ff6b35;font-weight:700}
+.progress-track{width:100%;height:4px;background:#f0f0f0;border-radius:99px;margin-top:3px;overflow:hidden}
+.progress-bar{height:100%;background:linear-gradient(90deg,#ff6b35,#ffbe00);border-radius:99px;transition:width 0.4s}
+.add-profile-card{flex:0 0 100px;background:rgba(255,107,53,0.08);border:2px dashed #ff6b35;border-radius:16px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:#ff6b35;font-weight:800;font-size:13px}
+.add-profile-card:active{background:rgba(255,107,53,0.15)}
+.lock-icon{position:absolute;top:6px;right:6px;font-size:12px}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;padding:8px 16px}
+.tab{flex:1;background:rgba(0,0,0,0.05);border-radius:10px;padding:8px 4px;font-size:11px;font-weight:700;color:#888;transition:all 0.2s;position:relative}
+.tab.active{background:#1a1a2e;color:#ffbe00}
+
+/* Content */
+.content{padding:8px 16px;flex:1}
+.section-label{font-size:11px;font-weight:800;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
+.deed-card{background:#fff;border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;box-shadow:0 2px 10px rgba(0,0,0,0.06);border:2px solid #f0f0f0;transition:all 0.15s;text-align:center;width:100%}
+.deed-card:active{transform:scale(0.97)}
+.deed-card.bad{border-color:#ffe0e3;background:#fff9f9}
+.deed-label{font-size:12px;font-weight:700;color:#1a1a2e;line-height:1.2}
+.deed-icon{font-size:26px}
+.chip{border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800}
+.chip-green{background:#e8f8f0;color:#00b894}
+.chip-red{background:#ff4757;color:#fff}
+.chip-gold{background:#ffbe00;color:#1a1a2e}
+.chip-grey{background:#ddd;color:#888}
+
+/* History */
+.history-item{display:flex;align-items:center;gap:10px;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,0.05);transition:all 0.2s;background:#fff}
+.history-item.undone{background:#f9f9f9;opacity:0.5}
+.history-item .hi-label{font-weight:700;font-size:13px;color:#1a1a2e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-item .hi-label.struck{text-decoration:line-through}
+.history-item .hi-date{font-size:11px;color:#aaa}
+.mini-btn{border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;border:none;white-space:nowrap}
+
+/* Submission */
+.submit-box{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.06);margin-bottom:16px}
+.submit-box h4{font-family:'Fredoka One',cursive;color:#1a1a2e;font-size:16px;margin-bottom:10px}
+.deed-select-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.deed-select-btn{background:#f8f4ff;border:2px solid #e8e0ff;border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:all 0.15s}
+.deed-select-btn.selected{border-color:#7c5cbf;background:#ede8ff}
+.deed-select-btn:active{transform:scale(0.97)}
+textarea{width:100%;border:2px solid #e0e0e0;border-radius:10px;padding:10px 12px;font-size:14px;resize:none;height:80px;margin-bottom:10px}
+textarea:focus{border-color:#7c5cbf}
+.submit-btn{width:100%;background:linear-gradient(135deg,#7c5cbf,#9b7dd4);color:#fff;border-radius:12px;padding:13px;font-weight:800;font-size:15px}
+.submit-btn:active{opacity:0.85}
+.submit-btn:disabled{background:#ddd;color:#aaa;cursor:not-allowed}
+
+/* Approval queue */
+.approval-card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,0.06);margin-bottom:10px;border-left:4px solid #7c5cbf}
+.approval-card .kid-tag{background:#f0ebff;color:#7c5cbf;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700;display:inline-block;margin-bottom:6px}
+.approval-actions{display:flex;gap:8px;margin-top:10px}
+.approve-btn{flex:1;background:linear-gradient(135deg,#00b894,#00cec9);color:#fff;border-radius:10px;padding:10px;font-weight:800;font-size:13px}
+.reject-btn{flex:1;background:#fff0f0;color:#ff4757;border-radius:10px;padding:10px;font-weight:800;font-size:13px;border:2px solid #ffcdd2}
+
+/* Overlay / Modal */
+.overlay{position:fixed;inset:0;background:rgba(26,26,46,0.8);display:flex;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(4px);padding:16px}
+.modal{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:340px;box-shadow:0 20px 60px rgba(0,0,0,0.25);animation:popIn 0.25s cubic-bezier(0.175,0.885,0.32,1.275)}
+.modal h3{font-family:'Fredoka One',cursive;color:#1a1a2e;margin-bottom:16px;font-size:18px}
+.form-group{margin-bottom:14px}
+.form-group label{font-size:12px;font-weight:700;color:#888;display:block;margin-bottom:4px}
+input[type=text],input[type=password],input[type=number]{width:100%;border:2px solid #e0e0e0;border-radius:10px;padding:10px 12px;font-size:15px}
+input:focus{border-color:#7c5cbf}
+.btn-row{display:flex;gap:10px;margin-top:8px}
+.btn{border-radius:12px;padding:12px 0;font-weight:800;font-size:14px;width:100%;transition:opacity 0.2s}
+.btn:active{opacity:0.8}
+.btn-primary{background:linear-gradient(135deg,#ff6b35,#ff8c42);color:#fff}
+.btn-secondary{background:#f0f0f0;color:#444}
+.btn-purple{background:linear-gradient(135deg,#7c5cbf,#9b7dd4);color:#fff}
+
+/* PIN */
+.pin-input{text-align:center;font-size:24px;letter-spacing:8px}
+
+/* Celebration */
+.celebration{position:fixed;inset:0;background:rgba(26,26,46,0.8);display:flex;align-items:center;justify-content:center;z-index:300;backdrop-filter:blur(4px)}
+.celebration-inner{text-align:center;animation:popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275)}
+
+/* Empty state */
+.empty{text-align:center;padding:40px 20px;color:#aaa}
+.empty .empty-icon{font-size:48px;margin-bottom:10px}
+
+/* Avatar picker */
+.avatar-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.avatar-btn{font-size:28px;background:#f8f4ff;border-radius:12px;padding:8px;border:2px solid transparent;cursor:pointer}
+.avatar-btn.selected{border-color:#7c5cbf;background:#ede8ff}
+
+/* Reward affordable indicator */
+.reward-card{position:relative}
+.reward-card.locked{opacity:0.4;cursor:not-allowed}
+
+/* Loading */
+.loading-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:12px}
+.loading-spinner{font-size:48px;animation:spin 1s linear infinite}
+.loading-text{font-family:'Fredoka One',cursive;color:#aaa;font-size:16px}
+
+/* Notification banner */
+.notif{position:fixed;top:0;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:10px 20px;border-radius:0 0 16px 16px;font-weight:700;font-size:13px;z-index:400;max-width:480px;width:100%;text-align:center;transition:all 0.3s}
+
+/* Color accent per kid */
+.accent-orange{--acc:#ff6b35}
+.accent-blue{--acc:#5b6ef5}
+.accent-green{--acc:#00b894}
+.accent-pink{--acc:#fd79a8}
+.accent-purple{--acc:#7c5cbf}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="loading-screen" id="loading">
+    <div class="loading-spinner">⚡</div>
+    <div class="loading-text">Loading HeroBoard…</div>
+  </div>
+</div>
+
+<script>
+// ── Supabase ──────────────────────────────────────────────────────────────────
+const SB_URL = "https://bramxxcmqatczllfewgz.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyYW14eGNtcWF0Y3psbGZld2d6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjgzMDcsImV4cCI6MjA5NDAwNDMwN30.7h9U-weciOJwPNkDF3fJsG3YyUCA4jsi0WTGLqiV1YE";
+const SB_HDR = {"Content-Type":"application/json","apikey":SB_KEY,"Authorization":`Bearer ${SB_KEY}`};
+
+async function dbLoad() {
+  const r = await fetch(`${SB_URL}/rest/v1/heroboard?id=eq.state&select=data`, {headers:SB_HDR});
+  const rows = await r.json();
+  return rows?.[0]?.data ?? null;
+}
+async function dbSave(data) {
+  await fetch(`${SB_URL}/rest/v1/heroboard?id=eq.state`, {
+    method:"PATCH", headers:{...SB_HDR,Prefer:"return=minimal"},
+    body:JSON.stringify({data, updated_at:new Date().toISOString()})
+  });
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const AVATARS = ["🦸","⚡","🌟","🦊","🐯","🐉","🦋","🎯","🏆","🚀","🌈","🦁"];
+const ACCENTS = ["orange","blue","green","pink","purple"];
+
+function makeKid(name, avatar, accent) {
+  return { id: Date.now()+"_"+Math.random().toString(36).slice(2), name, avatar, accent: accent||"orange", coins:0, streak:0, lastActive:null, history:[] };
+}
+
+function defaultState() {
+  return {
+    kids: [ makeKid("Champion","🦸","orange") ],
+    parent: { name:"Dad", avatar:"⚡", coins:0, streak:0, lastActive:null, history:[] },
+    submissions: [],   // pending kid submissions awaiting approval
+    settings: { parentName:"Dad", parentPIN:"1234" },
+  };
+}
+
+let STATE = null;
+let saveTimer = null;
+let pollInterval = null;
+
+function schedSave() {
+  setSyncStatus("saving");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    dbSave(STATE).then(()=>setSyncStatus("synced")).catch(()=>setSyncStatus("error"));
+  }, 900);
+}
+
+// ── Static data ───────────────────────────────────────────────────────────────
+const GOOD_DEEDS = [
+  {id:"g1",label:"Finished homework",coins:10,icon:"📚"},
+  {id:"g2",label:"Cleaned room",coins:8,icon:"🧹"},
+  {id:"g3",label:"Helped someone",coins:12,icon:"🤝"},
+  {id:"g4",label:"Read a book",coins:10,icon:"📖"},
+  {id:"g5",label:"Ate veggies",coins:6,icon:"🥦"},
+  {id:"g6",label:"No complaints",coins:8,icon:"😊"},
+  {id:"g7",label:"Exercised",coins:10,icon:"💪"},
+  {id:"g8",label:"Bedtime on time",coins:8,icon:"🌙"},
+];
+const BAD_DEEDS = [
+  {id:"b1",label:"Threw a tantrum",coins:-10,icon:"😤"},
+  {id:"b2",label:"Disrespectful",coins:-12,icon:"🚫"},
+  {id:"b3",label:"Lied",coins:-15,icon:"🤥"},
+  {id:"b4",label:"Broke a rule",coins:-10,icon:"⚠️"},
+  {id:"b5",label:"Left a mess",coins:-6,icon:"🗑️"},
+];
+const REWARDS = [
+  {id:"r1",label:"15 min screen time",cost:15,icon:"📱"},
+  {id:"r2",label:"30 min screen time",cost:25,icon:"🎮"},
+  {id:"r3",label:"15 min badminton",cost:20,icon:"🏸"},
+  {id:"r4",label:"Choose dinner",cost:30,icon:"🍕"},
+  {id:"r5",label:"Bedtime story",cost:10,icon:"📕"},
+  {id:"r6",label:"Extra park visit",cost:35,icon:"🌳"},
+];
+
+// ── UI State ──────────────────────────────────────────────────────────────────
+let UI = {
+  parentMode: false,
+  activeKidId: null,
+  tab: "rewards",         // rewards | history | submit | approvals
+  syncStatus: "loading",
+  celebration: null,
+  modal: null,            // pin-login | pin-settings | add-kid | edit-kid | settings | reject-note
+  pinBuffer: "",
+  pinError: false,
+  pinTarget: null,        // what to do after PIN success
+  addKidDraft: {name:"", avatar:"🦸", accent:"orange"},
+  editKidDraft: null,
+  settingsDraft: null,
+  submitDraft: {deedId:null, customText:""},
+  rejectTarget: null,
+  rejectNote: "",
+  notification: null,
+  notifTimer: null,
+};
+
+function getActiveKid() {
+  if (!STATE) return null;
+  return STATE.kids.find(k=>k.id===UI.activeKidId) || STATE.kids[0];
+}
+
+function pendingCount() {
+  return (STATE?.submissions||[]).filter(s=>s.status==="pending").length;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const todayStr     = ()=>new Date().toDateString();
+const yesterdayStr = ()=>new Date(Date.now()-86400000).toDateString();
+const timeStr      = ()=>new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+
+function showNotif(msg) {
+  clearTimeout(UI.notifTimer);
+  UI.notification = msg;
+  render();
+  UI.notifTimer = setTimeout(()=>{ UI.notification=null; render(); }, 2500);
+}
+
+function setSyncStatus(s) { UI.syncStatus=s; updateSyncBadge(); }
+
+function celebrate(msg) {
+  UI.celebration = msg;
+  render();
+  setTimeout(()=>{ UI.celebration=null; render(); }, 2200);
+}
+
+function applyDeed(deed, kidId) {
+  const kid = STATE.kids.find(k=>k.id===(kidId||UI.activeKidId));
+  if (!kid) return;
+  const today = todayStr();
+  kid.coins = Math.max(0, kid.coins + deed.coins);
+  kid.streak = kid.lastActive===today ? kid.streak : kid.lastActive===yesterdayStr() ? kid.streak+1 : 1;
+  kid.lastActive = today;
+  const entry = {id:Date.now(), label:deed.label, coins:deed.coins, icon:deed.icon, date:today, time:timeStr(), undone:false};
+  kid.history = [entry, ...kid.history].slice(0,100);
+  schedSave();
+  if (deed.coins > 0) celebrate(`+${deed.coins} coins!`);
+}
+
+function undoEntry(kidId, entryId) {
+  const kid = STATE.kids.find(k=>k.id===kidId);
+  if (!kid) return;
+  const entry = kid.history.find(e=>e.id===entryId);
+  if (!entry||entry.undone) return;
+  kid.coins = Math.max(0, kid.coins - entry.coins);
+  entry.undone = true;
+  schedSave();
+  render();
+}
+
+function claimReward(reward, kidId) {
+  const kid = STATE.kids.find(k=>k.id===(kidId||UI.activeKidId));
+  if (!kid||kid.coins<reward.cost) return;
+  kid.coins -= reward.cost;
+  const entry = {id:Date.now(), label:`🎁 Claimed: ${reward.label}`, coins:-reward.cost, icon:reward.icon, date:todayStr(), time:timeStr(), undone:false};
+  kid.history = [entry,...kid.history].slice(0,100);
+  schedSave();
+  celebrate(`Enjoy your ${reward.label}!`);
+}
+
+function submitWork(kidId, label, icon, coinsHint) {
+  const sub = { id:Date.now(), kidId, label, icon:icon||"📝", coinsHint, date:todayStr(), time:timeStr(), status:"pending" };
+  STATE.submissions = [sub, ...(STATE.submissions||[])].slice(0,200);
+  schedSave();
+  showNotif("✅ Submitted! Waiting for parent approval.");
+  UI.submitDraft = {deedId:null, customText:""};
+  UI.tab = "history";
+  render();
+}
+
+function approveSubmission(subId, coins) {
+  const sub = STATE.submissions.find(s=>s.id===subId);
+  if (!sub) return;
+  sub.status = "approved";
+  sub.coinsAwarded = coins;
+  applyDeed({label:sub.label, coins, icon:sub.icon}, sub.kidId);
+  schedSave();
+  showNotif(`✅ Approved! +${coins} coins awarded.`);
+  render();
+}
+
+function rejectSubmission(subId, note) {
+  const sub = STATE.submissions.find(s=>s.id===subId);
+  if (!sub) return;
+  sub.status = "rejected";
+  sub.rejectNote = note||"";
+  schedSave();
+  showNotif("❌ Submission rejected.");
+  render();
+}
+
+// ── PIN logic ─────────────────────────────────────────────────────────────────
+function tryPIN(pin) {
+  if (pin === STATE.settings.parentPIN) {
+    UI.pinError = false;
+    UI.modal = null;
+    const t = UI.pinTarget;
+    UI.pinTarget = null;
+    UI.pinBuffer = "";
+    if (t==="login") { UI.parentMode=true; UI.tab="actions"; }
+    else if (t==="settings") { UI.settingsDraft={...STATE.settings, parentName:STATE.parent.name}; UI.modal="settings"; }
+    else if (t && t.type==="reward") { claimReward(t.reward); }
+    else if (t && t.type==="approve") { UI.modal="approve"; UI.rejectTarget=t.sub; }
+    render();
+  } else {
+    UI.pinError = true;
+    UI.pinBuffer = "";
+    render();
+    setTimeout(()=>{ UI.pinError=false; render(); }, 800);
+  }
+}
+
+// ── Render engine ─────────────────────────────────────────────────────────────
+function render() {
+  if (!STATE) return;
+  const kid = getActiveKid();
+  const pc = pendingCount();
+
+  const tabs = UI.parentMode
+    ? [["actions","🎯 Actions"],["rewards","🎁 Rewards"],["history","📜 History"],["approvals",`🕐 Approvals${pc>0?`<span class='pending-dot'>${pc}</span>`:""}`]]
+    : [["rewards","🎁 Rewards"],["history","📜 History"],["submit","✏️ Submit"]];
+
+  const safeTab = tabs.find(([k])=>k===UI.tab) ? UI.tab : tabs[0][0];
+  if (UI.tab !== safeTab) UI.tab = safeTab;
+
+  document.getElementById("app").innerHTML = `
+    ${UI.notification ? `<div class='notif'>${UI.notification}</div>` : ""}
+
+    <div class='header'>
+      <div>
+        <div class='logo'>⚡ HeroBoard</div>
+        <div class='tagline'>Every good deed counts</div>
+      </div>
+      <div class='header-actions'>
+        <div class='sync sync-${UI.syncStatus}'>${syncLabel()}</div>
+        ${UI.parentMode
+          ? `<span class='mode-badge'>👨 Parent</span>
+             <button class='hbtn' onclick='lockParent()'>🔒 Lock</button>
+             <button class='hbtn' onclick='openSettings()'>⚙️</button>`
+          : `<button class='hbtn' onclick='openPIN("login")'>👨 Parent</button>`
+        }
+      </div>
+    </div>
+
+    ${!UI.parentMode ? `<div class='kid-banner'>👀 Kid view — parent awards your points!</div>` : ""}
+
+    <!-- Profile scroll -->
+    <div class='profile-scroll'>
+      ${STATE.kids.map(k => `
+        <div class='profile-card ${k.id===kid?.id?"active":""}' onclick='selectKid("${k.id}")'>
+          ${!UI.parentMode&&k.id!==kid?.id ? `<div class='lock-icon'>🔒</div>` : ""}
+          <div class='avatar'>${k.avatar}</div>
+          <div class='pname'>${k.name}</div>
+          <div class='coin-badge'>🪙 ${k.coins}</div>
+          <div class='level-text'>Level ${Math.floor(k.coins/50)+1}</div>
+          <div class='progress-track'><div class='progress-bar' style='width:${((k.coins%50)/50)*100}%'></div></div>
+          ${k.streak>0?`<div class='streak-text'>🔥 ${k.streak} days</div>`:""}
+        </div>
+      `).join("")}
+      ${UI.parentMode ? `<div class='add-profile-card' onclick='openAddKid()'>➕<span>Add Kid</span></div>` : ""}
+    </div>
+
+    <!-- Tabs -->
+    <div class='tabs'>
+      ${tabs.map(([key,label])=>`<button class='tab ${safeTab===key?"active":""}' onclick='setTab("${key}")'>${label}</button>`).join("")}
+    </div>
+
+    <!-- Content -->
+    <div class='content' style='animation:slideUp 0.25s ease'>
+      ${renderTab(safeTab, kid)}
+    </div>
+
+    <!-- Modals -->
+    ${renderModal()}
+
+    <!-- Celebration -->
+    ${UI.celebration ? `
+      <div class='celebration'>
+        <div class='celebration-inner'>
+          <div style='font-size:80px'>🎉</div>
+          <h2 style='color:#fff;font-family:"Fredoka One",cursive;font-size:28px;margin:12px 0 4px'>${UI.celebration}</h2>
+          <p style='color:rgba(255,255,255,0.7);font-size:15px'>Keep it up, Hero!</p>
+        </div>
+      </div>` : ""}
+  `;
+}
+
+function syncLabel() {
+  return {synced:"✓ Synced",saving:"↑ Saving…",loading:"↓ Loading…",error:"⚠ Error"}[UI.syncStatus]||"✓";
+}
+
+function updateSyncBadge() {
+  const el = document.querySelector(".sync");
+  if (!el) return;
+  el.className = `sync sync-${UI.syncStatus}`;
+  el.textContent = syncLabel();
+}
+
+// ── Tab renderers ─────────────────────────────────────────────────────────────
+function renderTab(tab, kid) {
+  if (tab==="actions" && UI.parentMode) return renderActions(kid);
+  if (tab==="rewards") return renderRewards(kid);
+  if (tab==="history") return renderHistory(kid);
+  if (tab==="submit") return renderSubmit(kid);
+  if (tab==="approvals" && UI.parentMode) return renderApprovals();
+  return "";
+}
+
+function renderActions(kid) {
+  return `
+    <p class='section-label'>✅ Good Deeds — awarding to <strong>${kid.name}</strong></p>
+    <div class='grid'>${GOOD_DEEDS.map(d=>`
+      <button class='deed-card' onclick='awardDeed("${d.id}")'>
+        <div class='deed-icon'>${d.icon}</div>
+        <div class='deed-label'>${d.label}</div>
+        <div class='chip chip-green'>+${d.coins} 🪙</div>
+      </button>`).join("")}
+    </div>
+    <p class='section-label' style='margin-top:18px'>❌ Mistakes — deduct coins</p>
+    <div class='grid'>${BAD_DEEDS.map(d=>`
+      <button class='deed-card bad' onclick='awardDeed("${d.id}")'>
+        <div class='deed-icon'>${d.icon}</div>
+        <div class='deed-label'>${d.label}</div>
+        <div class='chip chip-red'>${d.coins} 🪙</div>
+      </button>`).join("")}
+    </div>
+  `;
+}
+
+function renderRewards(kid) {
+  return `
+    <p class='section-label'>🎁 ${UI.parentMode?`Redeem for ${kid.name}`:"Rewards you can earn"}</p>
+    <div class='grid'>${REWARDS.map(r=>{
+      const can = kid.coins >= r.cost;
+      return `<button class='deed-card reward-card ${can?"":"locked"}' onclick='handleReward("${r.id}")'>
+        <div class='deed-icon'>${r.icon}</div>
+        <div class='deed-label'>${r.label}</div>
+        <div class='chip ${can?"chip-gold":"chip-grey"}'>${r.cost} 🪙</div>
+      </button>`;
+    }).join("")}</div>
+    ${!UI.parentMode?`<p style='text-align:center;color:#aaa;font-size:12px;margin-top:14px'>Tap a reward → parent will approve 👆</p>`:""}
+  `;
+}
+
+function renderHistory(kid) {
+  // Show rejected submissions in history for kids
+  const rejections = (STATE.submissions||[]).filter(s=>s.kidId===kid.id&&s.status==="rejected").map(s=>({
+    id:"sub_"+s.id, label:`❌ Rejected: ${s.label}${s.rejectNote?` — "${s.rejectNote}"`:""}`,
+    coins:0, icon:"📝", date:s.date, time:s.time, undone:false, isRejection:true
+  }));
+  const pending = (STATE.submissions||[]).filter(s=>s.kidId===kid.id&&s.status==="pending").map(s=>({
+    id:"sub_"+s.id, label:`🕐 Pending: ${s.label}`,
+    coins:0, icon:"📝", date:s.date, time:s.time, undone:false, isPending:true
+  }));
+  const all = [...pending, ...rejections, ...kid.history].sort((a,b)=>{
+    const da = new Date(a.date+" "+a.time), db = new Date(b.date+" "+b.time);
+    return db-da;
+  });
+
+  if (all.length===0) return `<div class='empty'><div class='empty-icon'>🌟</div><p>No activity yet — start earning!</p></div>`;
+
+  return `
+    <p class='section-label'>📜 ${kid.name}'s activity ${UI.parentMode?"<span style='color:#ff6b35'>· tap ↩ to undo</span>":""}</p>
+    ${all.map(entry=>{
+      const isSpecial = entry.isPending||entry.isRejection;
+      return `
+      <div class='history-item ${entry.undone?"undone":""}' style='${entry.isPending?"border-left:3px solid #7c5cbf":""}${entry.isRejection?"border-left:3px solid #ff4757":""}'>
+        <span style='font-size:22px'>${entry.icon}</span>
+        <div style='flex:1;min-width:0'>
+          <div class='hi-label ${entry.undone?"struck":""}'>${entry.label}</div>
+          <div class='hi-date'>${entry.date} · ${entry.time}${entry.undone?" · undone":""}</div>
+        </div>
+        <div style='display:flex;align-items:center;gap:5px;flex-shrink:0'>
+          ${!isSpecial&&entry.coins!==0?`<span style='font-weight:800;font-size:13px;color:${entry.coins>0?"#00b894":"#ff4757"}'>${entry.coins>0?"+":""}${entry.coins}🪙</span>`:""}
+          ${UI.parentMode&&!entry.undone&&!isSpecial?`<button class='mini-btn' style='background:#fff3e0;color:#e67e22' onclick='confirmUndo("${kid.id}","${entry.id}")'>↩ Undo</button>`:""}
+        </div>
+      </div>`;
+    }).join("")}
+  `;
+}
+
+function renderSubmit(kid) {
+  const pending = (STATE.submissions||[]).filter(s=>s.kidId===kid.id&&s.status==="pending");
+  return `
+    <div class='submit-box'>
+      <h4>✏️ Submit something you did!</h4>
+      <p style='font-size:13px;color:#888;margin-bottom:12px'>Pick a deed or describe what you did — your parent will review and award coins.</p>
+      
+      <p class='section-label'>Quick pick</p>
+      <div class='deed-select-grid'>
+        ${GOOD_DEEDS.map(d=>`
+          <button class='deed-select-btn ${UI.submitDraft.deedId===d.id?"selected":""}' onclick='selectSubmitDeed("${d.id}")'>
+            <span style='font-size:22px'>${d.icon}</span>
+            <span style='font-size:11px;font-weight:700;color:#444'>${d.label}</span>
+          </button>`).join("")}
+      </div>
+
+      <p class='section-label' style='margin-top:12px'>Or describe it yourself</p>
+      <textarea placeholder='e.g. I helped Dad carry groceries…' oninput='updateCustomText(this.value)'>${UI.submitDraft.customText}</textarea>
+
+      <button class='submit-btn' ${!UI.submitDraft.deedId&&!UI.submitDraft.customText.trim()?"disabled":""} onclick='doSubmit("${kid.id}")'>
+        🚀 Submit for Approval
+      </button>
+    </div>
+
+    ${pending.length>0?`
+      <p class='section-label'>🕐 Waiting for approval (${pending.length})</p>
+      ${pending.map(s=>`
+        <div class='history-item' style='border-left:3px solid #7c5cbf'>
+          <span style='font-size:22px'>📝</span>
+          <div style='flex:1'>
+            <div class='hi-label'>${s.label}</div>
+            <div class='hi-date'>Submitted ${s.date} · ${s.time}</div>
+          </div>
+        </div>`).join("")}
+    `:""}
+  `;
+}
+
+function renderApprovals() {
+  const pending = (STATE.submissions||[]).filter(s=>s.status==="pending");
+  const recent  = (STATE.submissions||[]).filter(s=>s.status!=="pending").slice(0,10);
+
+  if (pending.length===0&&recent.length===0) return `<div class='empty'><div class='empty-icon'>✅</div><p>No pending submissions — all clear!</p></div>`;
+
+  return `
+    ${pending.length>0?`
+      <p class='section-label'>🕐 Pending (${pending.length})</p>
+      ${pending.map(s=>{
+        const kidName = STATE.kids.find(k=>k.id===s.kidId)?.name||"Kid";
+        const deed = GOOD_DEEDS.find(d=>d.id===s.deedId);
+        const suggested = deed ? deed.coins : 10;
+        return `
+          <div class='approval-card'>
+            <div class='kid-tag'>${kidName}</div>
+            <div style='font-weight:700;font-size:14px;color:#1a1a2e;margin-bottom:4px'>${s.icon} ${s.label}</div>
+            <div style='font-size:12px;color:#aaa'>Submitted ${s.date} · ${s.time}</div>
+            <div style='margin-top:10px;display:flex;align-items:center;gap:8px'>
+              <label style='font-size:12px;font-weight:700;color:#666'>Coins to award:</label>
+              <input type='number' id='coins_${s.id}' value='${suggested}' min='1' max='50' style='width:70px;padding:6px 10px;border:2px solid #e0e0e0;border-radius:8px;font-weight:700;font-size:14px'>
+            </div>
+            <div class='approval-actions'>
+              <button class='approve-btn' onclick='doApprove("${s.id}")'>✅ Approve</button>
+              <button class='reject-btn' onclick='openReject("${s.id}")'>❌ Reject</button>
+            </div>
+          </div>`;
+      }).join("")}
+    `:""}
+
+    ${recent.length>0?`
+      <p class='section-label' style='margin-top:16px'>📋 Recent decisions</p>
+      ${recent.map(s=>{
+        const kidName = STATE.kids.find(k=>k.id===s.kidId)?.name||"Kid";
+        return `
+          <div class='history-item'>
+            <span style='font-size:22px'>${s.status==="approved"?"✅":"❌"}</span>
+            <div style='flex:1'>
+              <div class='hi-label'>${s.label} <span style='color:#aaa;font-weight:400'>· ${kidName}</span></div>
+              <div class='hi-date'>${s.date}${s.status==="approved"?` · +${s.coinsAwarded} 🪙`:s.rejectNote?` · "${s.rejectNote}"`:" · Rejected"}</div>
+            </div>
+          </div>`;
+      }).join("")}
+    `:""}
+  `;
+}
+
+// ── Modal renderer ────────────────────────────────────────────────────────────
+function renderModal() {
+  if (!UI.modal) return "";
+
+  if (UI.modal==="pin") return `
+    <div class='overlay' onclick='closePINOnBg(event)'>
+      <div class='modal' style='text-align:center'>
+        <div style='font-size:40px;margin-bottom:8px'>🔐</div>
+        <h3 style='text-align:center'>${UI.pinTarget==="login"?"Parent Login":UI.pinTarget?.type==="reward"?"Parent Approval":"Parent Access"}</h3>
+        <p style='color:#666;font-size:13px;margin:0 0 16px'>${UI.pinTarget?.type==="reward"?`Approve: ${UI.pinTarget.reward.label} (${UI.pinTarget.reward.cost} 🪙)`:"Enter PIN to continue"}</p>
+        <input type='password' class='pin-input' id='pin-field' maxlength='6' value='${UI.pinBuffer}'
+          style='width:100%;border:2px solid ${UI.pinError?"#ff4757":"#e0e0e0"};border-radius:10px;padding:10px 12px;background:${UI.pinError?"#fff5f5":"#fff"}'
+          oninput='pinInput(this.value)' onkeydown='if(event.key==="Enter")pinSubmit()' autofocus>
+        ${UI.pinError?`<p style='color:#ff4757;font-size:13px;margin:8px 0 0'>Wrong PIN — try again</p>`:""}
+        <div class='btn-row' style='margin-top:16px'>
+          <button class='btn btn-secondary' onclick='closeModal()'>Cancel</button>
+          <button class='btn btn-primary' onclick='pinSubmit()'>Unlock</button>
+        </div>
+      </div>
+    </div>`;
+
+  if (UI.modal==="settings") return `
+    <div class='overlay'>
+      <div class='modal'>
+        <h3>⚙️ Settings</h3>
+        <div class='form-group'><label>Parent name</label><input type='text' value='${UI.settingsDraft.parentName}' oninput='UI.settingsDraft.parentName=this.value'></div>
+        <div class='form-group'><label>Parent PIN</label><input type='password' value='${UI.settingsDraft.parentPIN}' oninput='UI.settingsDraft.parentPIN=this.value'></div>
+        <div class='btn-row'>
+          <button class='btn btn-secondary' onclick='closeModal()'>Cancel</button>
+          <button class='btn btn-primary' onclick='saveSettings()'>Save</button>
+        </div>
+      </div>
+    </div>`;
+
+  if (UI.modal==="add-kid") return `
+    <div class='overlay'>
+      <div class='modal'>
+        <h3>➕ Add a Kid</h3>
+        <div class='form-group'><label>Name</label><input type='text' value='${UI.addKidDraft.name}' placeholder='e.g. Arjun' oninput='UI.addKidDraft.name=this.value'></div>
+        <div class='form-group'>
+          <label>Pick an avatar</label>
+          <div class='avatar-grid'>${AVATARS.map(a=>`<button class='avatar-btn ${UI.addKidDraft.avatar===a?"selected":""}' onclick='UI.addKidDraft.avatar="${a}";renderModal_update()'>${a}</button>`).join("")}</div>
+        </div>
+        <div class='btn-row'>
+          <button class='btn btn-secondary' onclick='closeModal()'>Cancel</button>
+          <button class='btn btn-purple' onclick='saveNewKid()'>Add Kid</button>
+        </div>
+      </div>
+    </div>`;
+
+  if (UI.modal==="approve") {
+    const s = UI.rejectTarget;
+    if (!s) return "";
+    const deed = GOOD_DEEDS.find(d=>d.id===s.deedId);
+    return `
+      <div class='overlay'>
+        <div class='modal'>
+          <h3>✅ Approve Submission</h3>
+          <p style='font-size:14px;color:#444;margin-bottom:12px'>${s.icon} ${s.label}</p>
+          <div class='form-group'><label>Coins to award</label><input type='number' id='approve-coins' value='${deed?deed.coins:10}' min='1' max='50'></div>
+          <div class='btn-row'>
+            <button class='btn btn-secondary' onclick='closeModal()'>Cancel</button>
+            <button class='btn btn-primary' onclick='finalApprove()'>Award Coins ✅</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  if (UI.modal==="reject") return `
+    <div class='overlay'>
+      <div class='modal'>
+        <h3>❌ Reject Submission</h3>
+        <p style='font-size:13px;color:#666;margin-bottom:12px'>Add a note to help your kid understand why (optional).</p>
+        <div class='form-group'><label>Reason (optional)</label><input type='text' value='${UI.rejectNote}' placeholder='e.g. Room not fully clean' oninput='UI.rejectNote=this.value'></div>
+        <div class='btn-row'>
+          <button class='btn btn-secondary' onclick='closeModal()'>Cancel</button>
+          <button class='btn' style='background:#ff4757;color:#fff' onclick='finalReject()'>Reject ❌</button>
+        </div>
+      </div>
+    </div>`;
+
+  return "";
+}
+
+function renderModal_update() {
+  const el = document.querySelector(".overlay");
+  if (el) el.outerHTML = renderModal();
+  else render();
+}
+
+// ── Event handlers (called from inline onclick) ───────────────────────────────
+window.selectKid = (id) => {
+  if (!UI.parentMode && id !== getActiveKid()?.id) return; // kids can't switch in kid mode
+  UI.activeKidId = id;
+  render();
+};
+
+window.setTab = (t) => { UI.tab = t; render(); };
+
+window.lockParent = () => { UI.parentMode=false; UI.tab="rewards"; render(); };
+
+window.openPIN = (target) => { UI.modal="pin"; UI.pinTarget=target; UI.pinBuffer=""; UI.pinError=false; render(); setTimeout(()=>document.getElementById("pin-field")?.focus(),100); };
+
+window.openSettings = () => openPIN("settings");
+
+window.pinInput = (v) => { UI.pinBuffer=v; };
+window.pinSubmit = () => { tryPIN(document.getElementById("pin-field")?.value||UI.pinBuffer); };
+window.closePINOnBg = (e) => { if(e.target.classList.contains("overlay")) closeModal(); };
+window.closeModal = () => { UI.modal=null; render(); };
+
+window.openAddKid = () => { UI.addKidDraft={name:"",avatar:"🦸",accent:"orange"}; UI.modal="add-kid"; render(); };
+
+window.saveNewKid = () => {
+  const name = UI.addKidDraft.name.trim();
+  if (!name) { showNotif("Please enter a name!"); return; }
+  STATE.kids.push(makeKid(name, UI.addKidDraft.avatar, UI.addKidDraft.accent));
+  UI.activeKidId = STATE.kids[STATE.kids.length-1].id;
+  UI.modal=null;
+  schedSave();
+  render();
+};
+
+window.saveSettings = () => {
+  STATE.settings.parentPIN = UI.settingsDraft.parentPIN||"1234";
+  STATE.parent.name = UI.settingsDraft.parentName||"Dad";
+  UI.modal=null;
+  schedSave();
+  render();
+};
+
+window.awardDeed = (deedId) => {
+  const deed = [...GOOD_DEEDS,...BAD_DEEDS].find(d=>d.id===deedId);
+  if (deed) applyDeed(deed);
+  render();
+};
+
+window.handleReward = (rewardId) => {
+  const reward = REWARDS.find(r=>r.id===rewardId);
+  const kid = getActiveKid();
+  if (!reward||!kid||kid.coins<reward.cost) return;
+  if (UI.parentMode) { claimReward(reward); render(); }
+  else openPIN({type:"reward",reward});
+};
+
+window.confirmUndo = (kidId, entryId) => {
+  if (confirm("Undo this entry and reverse the coins?")) { undoEntry(kidId, entryId); }
+};
+
+window.selectSubmitDeed = (deedId) => {
+  UI.submitDraft.deedId = UI.submitDraft.deedId===deedId ? null : deedId;
+  render();
+};
+window.updateCustomText = (v) => { UI.submitDraft.customText = v; };
+
+window.doSubmit = (kidId) => {
+  const deed = GOOD_DEEDS.find(d=>d.id===UI.submitDraft.deedId);
+  const label = deed ? deed.label : UI.submitDraft.customText.trim();
+  const icon  = deed ? deed.icon : "📝";
+  const hint  = deed ? deed.coins : null;
+  if (!label) return;
+  submitWork(kidId, label, icon, hint);
+};
+
+window.doApprove = (subId) => {
+  const coins = parseInt(document.getElementById(`coins_${subId}`)?.value)||10;
+  approveSubmission(subId, coins);
+};
+
+window.openReject = (subId) => {
+  const sub = STATE.submissions.find(s=>s.id==subId);
+  UI.rejectTarget = sub;
+  UI.rejectNote = "";
+  UI.modal = "reject";
+  render();
+};
+
+window.finalApprove = () => {
+  const coins = parseInt(document.getElementById("approve-coins")?.value)||10;
+  if (UI.rejectTarget) { approveSubmission(UI.rejectTarget.id, coins); }
+  UI.modal=null;
+  render();
+};
+
+window.finalReject = () => {
+  if (UI.rejectTarget) { rejectSubmission(UI.rejectTarget.id, UI.rejectNote); }
+  UI.modal=null;
+  render();
+};
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+async function boot() {
+  setSyncStatus("loading");
+  try {
+    const data = await dbLoad();
+    STATE = (data && data.kids) ? data : defaultState();
+    UI.activeKidId = STATE.kids[0]?.id || null;
+    setSyncStatus("synced");
+  } catch(e) {
+    STATE = defaultState();
+    UI.activeKidId = STATE.kids[0]?.id || null;
+    setSyncStatus("error");
+  }
+  render();
+
+  // Poll every 15s for cross-device updates
+  pollInterval = setInterval(async () => {
+    try {
+      const data = await dbLoad();
+      if (data && data.kids && JSON.stringify(data)!==JSON.stringify(STATE)) {
+        STATE = data;
+        if (!STATE.kids.find(k=>k.id===UI.activeKidId)) UI.activeKidId = STATE.kids[0]?.id;
+        setSyncStatus("synced");
+        render();
+      }
+    } catch {}
+  }, 15000);
+}
+
+boot();
+</script>
+</body>
+</html>
