@@ -338,7 +338,7 @@ function submitWork(kidId, label, icon, coinsHint) {
 }
 
 function approveSubmission(subId, coins) {
-  const sub = STATE.submissions.find(s=>s.id===subId);
+  const sub = STATE.submissions.find(s=>s.id==subId); // loose equality: id may be number or string
   if (!sub) return;
   sub.status = "approved";
   sub.coinsAwarded = coins;
@@ -349,8 +349,7 @@ function approveSubmission(subId, coins) {
 }
 
 function rejectSubmission(subId, note) {
-  const sub = STATE.submissions.find(s=>s.id===subId);
-  if (!sub) return;
+  const sub = STATE.submissions.find(s=>s.id==subId); // loose equality
   sub.status = "rejected";
   sub.rejectNote = note||"";
   schedSave();
@@ -797,8 +796,9 @@ window.doSubmit = (kidId) => {
 };
 
 window.doApprove = (subId) => {
-  const coins = parseInt(document.getElementById(`coins_${subId}`)?.value)||10;
+  const coins = parseInt(document.getElementById(`coins_${subId}`)?.value) || 10;
   approveSubmission(subId, coins);
+  render();
 };
 
 window.openReject = (subId) => {
