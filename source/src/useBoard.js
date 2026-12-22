@@ -4,9 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { loadState, saveState } from "@store";
 import { defaultState } from "./logic.js";
 
-const usable = (data) => (data?.kids ? data : defaultState());
-
-export function useBoard() {
+export function useBoard(familyId) {
   const [state, setState] = useState(null);
   const [status, setStatus] = useState("loading");
   const queue = useRef([]);
@@ -20,9 +18,12 @@ export function useBoard() {
     try {
       if (ops.length) setStatus("saving");
       // Never save unless the latest copy loaded: a failed load must not overwrite data.
-      let next = usable(await loadState());
+      const data = await loadState(familyId);
+      // A new family's starter board is saved at once, so its kid keeps the same id.
+      const fresh = !data?.kids;
+      let next = fresh ? defaultState() : data;
       for (const op of ops) next = op(next);
-      if (ops.length) await saveState(next);
+      if (ops.length || fresh) await saveState(familyId, next);
       queue.current = queue.current.slice(ops.length);
       setState(queue.current.reduce((s, op) => op(s), next));
       setStatus(queue.current.length ? "saving" : "synced");
@@ -35,7 +36,7 @@ export function useBoard() {
         timer.current = setTimeout(sync, 3000);
       }
     }
-  }, []);
+  }, [familyId]);
 
   useEffect(() => {
     sync();

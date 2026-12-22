@@ -5,24 +5,44 @@ const db = createClient("https://bramxxcmqatczllfewgz.supabase.co", "eyJhbGciOiJ
 
 export const isDemo = false;
 
-export async function loadState() {
-  const { data, error } = await db.from("heroboard").select("data").eq("id", "state").single();
+// One login per family. Row-Level Security limits each login to its own data.
+const here = () => window.location.origin + window.location.pathname;
+const check = ({ data, error }) => {
   if (error) throw error;
-  return data?.data ?? null;
+  return data;
+};
+
+export const auth = {
+  onChange(callback) {
+    const { data } = db.auth.onAuthStateChange((event, session) => callback(session?.user ?? null, event));
+    return () => data.subscription.unsubscribe();
+  },
+  signIn: async (email, password) => check(await db.auth.signInWithPassword({ email, password })),
+  signUp: async (email, password) =>
+    check(await db.auth.signUp({ email, password, options: { emailRedirectTo: here() } })),
+  sendReset: async (email) => check(await db.auth.resetPasswordForEmail(email, { redirectTo: here() })),
+  setPassword: async (password) => check(await db.auth.updateUser({ password })),
+  signOut: async () => check(await db.auth.signOut({ scope: "local" })),
+};
+
+export async function loadState(familyId) {
+  const row = check(await db.from("families").select("data").eq("user_id", familyId).maybeSingle());
+  return row?.data ?? null;
 }
 
-export async function saveState(state) {
-  const { error } = await db
-    .from("heroboard")
-    .update({ data: state, updated_at: new Date().toISOString() })
-    .eq("id", "state");
-  if (error) throw error;
+export async function saveState(familyId, state) {
+  check(await db.from("families").upsert({ user_id: familyId, data: state, updated_at: new Date().toISOString() }));
 }
 
-export async function uploadPhoto(kidId, file) {
-  const path = `kids/${kidId}.${file.name.split(".").pop()}`;
-  const bucket = db.storage.from("heroboard-photos");
-  const { error } = await bucket.upload(path, file, { upsert: true });
-  if (error) throw error;
-  return bucket.getPublicUrl(path).data.publicUrl;
+const photos = () => db.storage.from("family-photos");
+
+// The bucket is private, so we keep the file path and make short-lived links.
+export async function uploadPhoto(familyId, kidId, file) {
+  const path = `${familyId}/${kidId}-${Date.now()}.${file.name.split(".").pop()}`;
+  check(await photos().upload(path, file));
+  return { photoPath: path, photoUrl: null };
+}
+
+export async function photoLink(path) {
+  return check(await photos().createSignedUrl(path, 60 * 60 * 24)).signedUrl;
 }

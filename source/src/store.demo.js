@@ -28,13 +28,16 @@ export async function loadState() {
   return (memory ??= sample());
 }
 
-export async function saveState(state) {
+export async function saveState(_familyId, state) {
   memory = state;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {}
 }
 
-export async function uploadPhoto(_kidId, file) {
-  return URL.createObjectURL(file);
+export async function uploadPhoto(_familyId, _kidId, file) {
+  return { photoUrl: URL.createObjectURL(file) };
 }
+
+export const auth = null;
+export const photoLink = async () => null;

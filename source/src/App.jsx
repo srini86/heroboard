@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isDemo, uploadPhoto } from "@store";
+import { auth, isDemo, uploadPhoto } from "@store";
 import { useBoard } from "./useBoard.js";
 import * as L from "./logic.js";
 import { confetti, flyCoins, isMuted, sounds, toggleMuted } from "./fx.js";
@@ -15,8 +15,8 @@ const STATUS = {
   error: ["⚠ Offline", "#fff0f0", "#ff4757"],
 };
 
-export default function App() {
-  const { state, status, apply, retry } = useBoard();
+export default function App({ familyId }) {
+  const { state, status, apply, retry } = useBoard(familyId);
   const [parent, setParent] = useState(false);
   const [kidId, setKidId] = useState(null);
   const [tab, setTab] = useState("rewards");
@@ -201,14 +201,14 @@ export default function App() {
         <RewardsModal rewards={state.rewards || []} onClose={() => setModal(null)} onSave={(r) => { apply(L.setRewards(r)); setModal(null); }} />
       )}
       {modal === "settings" && (
-        <SettingsModal state={state} onClose={() => setModal(null)}
+        <SettingsModal state={state}
+          onSignOut={auth && status === "synced" ? () => auth.signOut() : null} onClose={() => setModal(null)}
           onSave={(patch) => { apply(L.updateSettings(patch)); setModal(null); }}
           onKid={(id, patch) => apply(L.updateKid(id, patch))}
           onDelete={(id) => { apply(L.deleteKid(id)); say("Profile deleted"); }}
           onPhoto={async (id, file) => {
             try {
-              const photoUrl = await uploadPhoto(id, file);
-              apply(L.updateKid(id, { photoUrl }));
+              apply(L.updateKid(id, await uploadPhoto(familyId, id, file)));
               say("📸 Photo updated!");
             } catch {
               say("⚠️ Photo upload failed. Check the storage bucket.");
