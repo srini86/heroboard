@@ -96,7 +96,7 @@ export function AddKidModal({ onAdd, onClose }) {
   );
 }
 
-export function SettingsModal({ state, onSave, onKid, onDelete, onPhoto, onClose }) {
+export function SettingsModal({ state, onSave, onKid, onDelete, onPhoto, onClose, onSignOut }) {
   const [parentName, setName] = useState(state.settings.parentName || "Dad");
   const [parentPIN, setPIN] = useState(state.settings.parentPIN || "1234");
   const [editing, setEditing] = useState(null);
@@ -129,6 +129,9 @@ export function SettingsModal({ state, onSave, onKid, onDelete, onPhoto, onClose
           <button className="btn btn-secondary" onClick={onClose}>Close</button>
           <button className="btn btn-primary" disabled={!parentPIN} onClick={() => onSave({ parentName, parentPIN })}>Save</button>
         </div>
+        {onSignOut && (
+          <button className="btn btn-secondary btn-full" style={{ marginTop: 10 }} onClick={onSignOut}>Sign this device out</button>
+        )}
       </div>
     </div>
   );

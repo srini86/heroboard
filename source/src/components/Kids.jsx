@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { photoLink } from "@store";
 import { COLOURS, LEVEL_SIZE, earnedOf, levelOf, streakOf } from "../logic.js";
 
 // Counts smoothly to the new balance.
@@ -23,8 +24,18 @@ function useCounter(value) {
 
 export function Face({ kid, size = 52 }) {
   const style = { width: size, height: size, fontSize: size * 0.65 };
-  return kid.photoUrl ? (
-    <img className="kid-face" src={kid.photoUrl} alt="" style={style} />
+  const [link, setLink] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setLink(null);
+    if (kid.photoPath) photoLink(kid.photoPath).then((l) => live && setLink(l), () => {});
+    return () => {
+      live = false;
+    };
+  }, [kid.photoPath]);
+  const src = link || kid.photoUrl;
+  return src ? (
+    <img className="kid-face" src={src} alt="" style={style} />
   ) : (
     <div className="kid-face" style={style}>{kid.avatar}</div>
   );
